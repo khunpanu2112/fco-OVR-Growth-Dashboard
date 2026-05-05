@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FCO — Analytics Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#100E22;--bg2:#1A1836;--coral:#E8472D;--purple:#6B2FD4;
+  --white:#FFFFFF;--dark:#0C0A1A;--dim:#8884A8;
+  --nonpay:#E8472D;--low:#F5A623;--mid:#6B2FD4;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--white);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;}
+
+/* HEADER */
+.hdr{background:var(--dark);border-bottom:3px solid var(--coral);position:relative;overflow:hidden;}
+.hdr-d1{position:absolute;top:-40px;right:-60px;width:320px;height:220px;background:var(--coral);opacity:.06;transform:rotate(-20deg);border-radius:8px;}
+.hdr-d2{position:absolute;top:-30px;right:160px;width:140px;height:220px;background:var(--purple);opacity:.09;transform:rotate(-20deg);border-radius:8px;}
+.hdr-in{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:16px 32px;flex-wrap:wrap;gap:12px;}
+.logo{display:flex;align-items:center;gap:0;}
+.badge{background:var(--coral);padding:8px 22px 6px 14px;clip-path:polygon(0 0,100% 0,90% 100%,0 100%);display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;}
+.badge-fc{font-family:'Anton',sans-serif;font-size:26px;color:#fff;letter-spacing:1px;}
+.badge-o{font-family:'Anton',sans-serif;font-size:10px;color:rgba(255,255,255,.6);letter-spacing:5px;}
+.hdr-txt{margin-left:18px;}
+.hdr-txt h1{font-family:'Anton',sans-serif;font-size:24px;letter-spacing:3px;text-transform:uppercase;color:#fff;line-height:1;}
+.hdr-txt p{font-size:11px;color:var(--dim);letter-spacing:3px;text-transform:uppercase;margin-top:3px;}
+.con-wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.cin{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:4px;padding:8px 14px;color:#fff;font-family:'DM Sans',sans-serif;font-size:13px;width:290px;outline:none;transition:.2s;}
+.cin:focus{border-color:var(--coral);}
+.cin::placeholder{color:var(--dim);}
+.btn{background:var(--coral);color:#fff;border:none;padding:9px 22px 9px 16px;font-family:'Anton',sans-serif;font-size:15px;letter-spacing:2px;cursor:pointer;text-transform:uppercase;clip-path:polygon(0 0,100% 0,92% 100%,0 100%);}
+.btn:hover{background:#ff5540;}
+.status{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;}
+.dot{width:8px;height:8px;border-radius:50%;background:#333;flex-shrink:0;}
+.dot.live{background:var(--coral);box-shadow:0 0 10px var(--coral);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+/* LAYOUT */
+.main{padding:22px 28px;max-width:1700px;margin:0 auto;}
+.sec{display:flex;align-items:center;gap:12px;margin-bottom:14px;margin-top:8px;}
+.sec-lbl{font-family:'Anton',sans-serif;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:#fff;background:var(--coral);padding:4px 12px 3px;}
+.sec-lbl.p{background:var(--purple);}
+.sec-line{flex:1;height:1px;background:rgba(255,255,255,.07);}
+
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:18px;}
+.kpi{background:#fff;padding:20px 18px 16px;position:relative;overflow:hidden;transition:.15s;border-top:4px solid var(--ac,var(--coral));}
+.kpi:hover{transform:translateY(-3px);box-shadow:0 16px 40px rgba(0,0,0,.5);}
+.kpi-lbl{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:2px;margin-bottom:10px;font-weight:600;}
+.kpi-val{font-family:'Anton',sans-serif;font-size:44px;line-height:.95;color:var(--dark);}
+.kpi-sub{font-size:11px;color:#999;margin-top:6px;}
+.chip{display:inline-block;padding:2px 8px;font-size:10px;font-weight:700;margin-top:6px;}
+.chip-g{background:#E6F7EE;color:#1a9e5a;}
+.chip-r{background:#FDE8E5;color:var(--coral);}
+.chip-p{background:#EDE8FD;color:var(--purple);}
+.bnum{font-family:'Anton',sans-serif;font-size:72px;line-height:.9;color:var(--dark);opacity:.06;position:absolute;bottom:-8px;right:6px;letter-spacing:-2px;pointer-events:none;}
+
+/* CHART CARDS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px;}
+.cc{background:var(--bg2);border:1px solid rgba(255,255,255,.07);padding:20px 22px;position:relative;}
+.cc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--ac,var(--coral));}
+.cc-h{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;}
+.ctit{font-family:'Anton',sans-serif;font-size:16px;letter-spacing:1px;text-transform:uppercase;color:#fff;}
+.csub{font-size:11px;color:var(--dim);margin-top:3px;line-height:1.4;}
+.tag{font-size:9px;text-transform:uppercase;letter-spacing:2px;padding:3px 9px;font-weight:700;white-space:nowrap;flex-shrink:0;}
+.tc{background:var(--coral);color:#fff;}
+.tp{background:var(--purple);color:#fff;}
+.tw{background:rgba(255,255,255,.1);color:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.18);}
+.cw{position:relative;height:240px;}
+.cw-s{position:relative;height:185px;}
+.cw-l{position:relative;height:275px;}
+.leg{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;}
+.li{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--dim);}
+.ld{width:14px;height:3px;border-radius:1px;flex-shrink:0;}
+.ls{width:10px;height:10px;flex-shrink:0;}
+
+/* MINI-STAT KPI CARDS */
+.kpi-month{font-size:10px;color:#999;margin-top:-4px;margin-bottom:10px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;}
+.mini-grid{display:flex;flex-direction:column;}
+.mini-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(0,0,0,.07);}
+.mini-row:last-child{border-bottom:none;}
+.mini-lbl{font-size:10px;color:#666;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;}
+.mini-val{font-family:'Anton',sans-serif;font-size:18px;color:var(--dark);letter-spacing:.5px;}
+.mini-val.up{color:#1a9e5a;}
+.mini-val.dn{color:var(--coral);}
+.mini-val.flat{color:#888;}
+.kpi-big{font-family:'Anton',sans-serif;font-size:46px;line-height:1;color:var(--dark);margin-top:6px;}
+.kpi-big-sub{font-size:12px;font-family:'Anton',sans-serif;letter-spacing:1px;margin-top:10px;}
+.kpi-big-sub.up{color:#1a9e5a;}
+.kpi-big-sub.dn{color:var(--coral);}
+.kpi-big-sub.flat{color:#888;}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:12px;}
+.tbl th{background:var(--coral);color:#fff;text-transform:uppercase;letter-spacing:1px;font-size:10px;padding:10px 12px;text-align:left;font-family:'Anton',sans-serif;font-weight:400;}
+.tbl td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--dim);}
+.tbl tr:hover td{background:rgba(255,255,255,.03);color:#fff;}
+.ot{display:inline-block;padding:2px 8px;font-size:11px;font-weight:700;font-family:'Anton',sans-serif;letter-spacing:1px;background:var(--coral);color:#fff;}
+.op{background:var(--purple);}
+.og{background:#FFD700;color:#000;}
+.cf{background:rgba(232,71,45,.13);color:var(--coral);border:1px solid rgba(232,71,45,.3);padding:2px 8px;font-size:10px;font-weight:700;letter-spacing:1px;}
+.cs{background:rgba(107,47,212,.13);color:#a57fef;border:1px solid rgba(107,47,212,.3);padding:2px 8px;font-size:10px;font-weight:700;letter-spacing:1px;}
+.cd{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2);padding:2px 8px;font-size:10px;font-weight:700;letter-spacing:1px;}
+
+/* FOOTER */
+.footer{background:var(--dark);border-top:1px solid rgba(255,255,255,.05);text-align:center;padding:14px;color:var(--dim);font-size:11px;letter-spacing:2px;text-transform:uppercase;}
+.footer b{color:var(--coral);}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-d1"></div><div class="hdr-d2"></div>
+  <div class="hdr-in">
+    <div class="logo">
+      <div class="badge">
+        <div class="badge-fc">FCO</div>
+        <div class="badge-o">FOOTBALL</div>
+      </div>
+      <div class="hdr-txt">
+        <h1>Analytics Dashboard</h1>
+        <p>OVR Growth · Content Efficiency · In-Game Behavior</p>
+      </div>
+    </div>
+    <div class="con-wrap">
+      <div class="status"><div class="dot" id="dot"></div><span id="stxt">DEMO DATA</span></div>
+      <input class="cin" id="surl" type="text" placeholder="วาง Apps Script URL ที่นี่…">
+      <button class="btn" onclick="go()">CONNECT</button>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="sec"><div class="sec-lbl">📊 <span id="season-label">Season Summary — Apr 2026</span></div><div class="sec-line"></div></div>
+  <div class="kpi-row">
+    <!-- Card 1: OVR Actual vs Forecast (4 groups) -->
+    <div class="kpi" style="--ac:var(--coral)">
+      <div class="kpi-lbl">OVR Actual vs Forecast</div>
+      <div class="kpi-month" id="k1-month">—</div>
+      <div class="mini-grid" id="k1-grid"></div>
+      <div class="bnum">vs FC</div>
+    </div>
+
+    <!-- Card 2: OVR Actual MoM (4 groups) -->
+    <div class="kpi" style="--ac:var(--purple)">
+      <div class="kpi-lbl">OVR Growth MoM</div>
+      <div class="kpi-month" id="k2-month">—</div>
+      <div class="mini-grid" id="k2-grid"></div>
+      <div class="bnum">MoM</div>
+    </div>
+
+    <!-- Card 3: NPS -->
+    <div class="kpi" style="--ac:var(--coral)">
+      <div class="kpi-lbl">NPS Score</div>
+      <div class="kpi-month" id="k3-month">—</div>
+      <div class="kpi-big" id="k3-val">—</div>
+      <div class="kpi-big-sub" id="k3-sub"></div>
+      <div class="bnum">NPS</div>
+    </div>
+
+    <!-- Card 4: Rewards % MoM (3 groups) -->
+    <div class="kpi" style="--ac:#F5A623">
+      <div class="kpi-lbl">Rewards Value % MoM</div>
+      <div class="kpi-month" id="k4-month">—</div>
+      <div class="mini-grid" id="k4-grid"></div>
+      <div class="bnum">VAL</div>
+    </div>
+
+    <!-- Card 5: Daily Play Mins -->
+    <div class="kpi" style="--ac:var(--purple)">
+      <div class="kpi-lbl">Daily Play Mins</div>
+      <div class="kpi-month" id="k5-month">—</div>
+      <div class="kpi-big" id="k5-val">—</div>
+      <div class="kpi-big-sub" id="k5-sub"></div>
+      <div class="bnum">MIN</div>
+    </div>
+  </div>
+
+  <div class="sec"><div class="sec-lbl">📈 OVR Growth — Forecast vs Actual</div><div class="sec-line"></div></div>
+  <div class="cc" style="--ac:var(--coral);margin-bottom:14px;">
+    <div class="cc-h">
+      <div><div class="ctit">OVR Growth by Player Group</div><div class="csub">Forecast (dashed) vs Actual (solid) · All groups Jan–Jul 2026</div></div>
+      <div class="tag tc">LINE CHART</div>
+    </div>
+    <div class="cw-l"><canvas id="c-ovr"></canvas></div>
+    <div class="leg">
+      <div class="li"><div class="ld" style="background:#E8472D"></div>Non-Pay Actual</div>
+      <div class="li"><div class="ld" style="background:#F5A623"></div>Low Actual</div>
+      <div class="li"><div class="ld" style="background:#6B2FD4"></div>Mid Actual</div>
+      <div class="li"><div class="ld" style="background:rgba(255,255,255,.5)"></div>High-VIP Actual</div>
+      <div class="li" style="opacity:.5"><div class="ld" style="background:#888"></div>Forecast (dashed)</div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="cc" style="--ac:var(--purple)">
+      <div class="cc-h">
+        <div><div class="ctit">Quantity Factor — Forecast vs Actual</div><div class="csub">จำนวนนักเตะ OVR ที่เพิ่มได้ต่อเดือน · Solid = Actual, Dashed = Forecast</div></div>
+        <div class="tag tp">LINE CHART</div>
+      </div>
+      <div class="cw"><canvas id="c-qf"></canvas></div>
+      <div class="leg">
+        <div class="li"><div class="ld" style="background:#E8472D"></div>Non-Pay</div>
+        <div class="li"><div class="ld" style="background:#F5A623"></div>Low</div>
+        <div class="li"><div class="ld" style="background:#6B2FD4"></div>Mid</div>
+        <div class="li"><div class="ld" style="background:rgba(255,255,255,.5)"></div>High-VIP</div>
+        <div class="li" style="opacity:.5"><div class="ld" style="background:#888"></div>Forecast (dashed)</div>
+      </div>
+    </div>
+    <div class="cc" style="--ac:var(--coral)">
+      <div class="cc-h">
+        <div><div class="ctit">User Count by Group</div><div class="csub">จำนวนผู้เล่นจริงแต่ละกลุ่ม (Actual)</div></div>
+        <div class="tag tc">STACKED BAR</div>
+      </div>
+      <div class="cw"><canvas id="c-users"></canvas></div>
+      <div class="leg">
+        <div class="li"><div class="ls" style="background:#E8472D"></div>Non-Pay</div>
+        <div class="li"><div class="ls" style="background:#F5A623"></div>Low</div>
+        <div class="li"><div class="ls" style="background:#6B2FD4"></div>Mid</div>
+        <div class="li"><div class="ls" style="background:rgba(255,255,255,.4)"></div>High-VIP</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec"><div class="sec-lbl p">💎 Rewards Value</div><div class="sec-line"></div></div>
+  <div class="cc" style="--ac:var(--purple);margin-bottom:14px;">
+    <div class="cc-h">
+      <div><div class="ctit">Rewards Value by Content Type</div><div class="csub">มูลค่ากิจกรรมแต่ละเดือน · Main Activeness / Support Monetize / Main Monetize</div></div>
+      <div class="tag tp">BAR CHART</div>
+    </div>
+    <div class="cw-l"><canvas id="c-rew"></canvas></div>
+    <div class="leg">
+      <div class="li"><div class="ls" style="background:#E8472D"></div>Main Activeness (Free Pass)</div>
+      <div class="li"><div class="ls" style="background:#6B2FD4"></div>Support Monetize (Standard)</div>
+      <div class="li"><div class="ls" style="background:rgba(255,255,255,.45)"></div>Main Monetize (Diamond)</div>
+    </div>
+  </div>
+
+  <div class="sec"><div class="sec-lbl">🎮 In-Game Behavior</div><div class="sec-line"></div></div>
+  <div class="g3">
+    <div class="cc" style="--ac:var(--coral)">
+      <div class="cc-h"><div><div class="ctit">Daily Play Mins</div><div class="csub">เฉลี่ยนาทีต่อวัน (Adt1)</div></div><div class="tag tc">LINE</div></div>
+      <div class="cw-s"><canvas id="c-mins"></canvas></div>
+    </div>
+    <div class="cc" style="--ac:var(--purple)">
+      <div class="cc-h"><div><div class="ctit">Daily Matches by Mode</div><div class="csub">จำนวนแมตช์ต่อวัน 3 โหมด</div></div><div class="tag tp">BAR</div></div>
+      <div class="cw-s"><canvas id="c-mat"></canvas></div>
+    </div>
+    <div class="cc" style="--ac:var(--coral)">
+      <div class="cc-h"><div><div class="ctit">Matches per User</div><div class="csub">ความถี่การเล่นต่อผู้เล่น</div></div><div class="tag tc">LINE</div></div>
+      <div class="cw-s"><canvas id="c-mpu"></canvas></div>
+    </div>
+  </div>
+
+  <div class="g2" style="margin-bottom:14px;">
+    <div class="cc" style="--ac:var(--purple)">
+      <div class="cc-h"><div><div class="ctit">Daily Active Users by Mode</div><div class="csub">จำนวน Daily Users ใน 3 โหมด</div></div><div class="tag tp">LINE</div></div>
+      <div class="cw"><canvas id="c-du"></canvas></div>
+      <div class="leg">
+        <div class="li"><div class="ld" style="background:#E8472D"></div>1v1 Rank</div>
+        <div class="li"><div class="ld" style="background:#6B2FD4"></div>Manager Rank</div>
+        <div class="li"><div class="ld" style="background:#F5A623"></div>Arcade</div>
+      </div>
+    </div>
+    <div class="cc" style="--ac:var(--coral)">
+      <div class="cc-h"><div><div class="ctit">OVR Gap — Forecast vs Actual</div><div class="csub">ช่องว่าง OVR Non-Pay</div></div><div class="tag tc">BAR</div></div>
+      <div class="cw"><canvas id="c-gap"></canvas></div>
+    </div>
+  </div>
+
+  <div class="sec"><div class="sec-lbl p">📋 Content Release Schedule</div><div class="sec-line"></div></div>
+  <div class="cc" style="--ac:var(--coral);margin-bottom:18px;">
+    <div class="cc-h">
+      <div><div class="ctit">Content Release & Event Efficiency</div><div class="csub">กำหนดการปล่อยคอนเทนต์นักเตะแต่ละประเภทในแต่ละเดือน</div></div>
+      <div class="tag tw">SCHEDULE</div>
+    </div>
+    <table class="tbl">
+      <thead>
+        <tr><th>Type</th><th>Class</th><th>Jan-26</th><th>Feb-26</th><th>Mar-26</th><th>Apr-26</th><th>May-26</th><th>Jun-26</th><th>Jul-26</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td rowspan="3" style="color:#fff;font-weight:600;border-right:2px solid rgba(232,71,45,.25)">Content Release</td>
+          <td><span class="cf">MAIN ACTIVENESS</span></td>
+          <td>ICON OVR 130<br><span style="font-size:10px;color:var(--dim)">CU OVR 132</span></td>
+          <td>BDO OVR 133</td><td>BLD OVR 133</td><td>WB OVR 134</td><td>No.7 OVR 134</td><td>LE OVR 134</td><td>DCB OVR 134</td>
+        </tr>
+        <tr>
+          <td><span class="cs">SUPPORT MON</span></td>
+          <td>BDO OVR 133</td><td>BLD OVR 133</td><td>WB OVR 134</td><td>No.7 OVR 134</td><td>LE OVR 134</td><td>DCB OVR 134</td><td>25DP OVR 135</td>
+        </tr>
+        <tr>
+          <td><span class="cd">MAIN MONETIZE</span></td>
+          <td>LE OVR 134</td><td>DCB OVR 134</td><td>25DP OVR 135</td><td>26TOTY OVR 141</td><td>CH OVR 136</td><td>WS OVR 137</td>
+          <td>FAC OVR 137<br><span style="font-size:10px;color:var(--dim)">26Heroes OVR 137</span></td>
+        </tr>
+        <tr style="border-top:2px solid rgba(232,71,45,.18)">
+          <td colspan="2" style="color:#fff;font-weight:600;">Main Activeness OVR</td>
+          <td><span class="ot">130</span></td><td><span class="ot">133</span></td><td><span class="ot">133</span></td><td><span class="ot">134</span></td><td><span class="ot">134</span></td><td><span class="ot">134</span></td><td><span class="ot">134</span></td>
+        </tr>
+        <tr>
+          <td colspan="2" style="color:#fff;font-weight:600;">Main Monetize OVR</td>
+          <td><span class="ot op">134</span></td><td><span class="ot op">134</span></td><td><span class="ot op">135</span></td>
+          <td><span class="ot og">141 ★</span></td>
+          <td><span class="ot op">136</span></td><td><span class="ot op">137</span></td><td><span class="ot op">137</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="footer"><b>FCO</b> Analytics Dashboard &nbsp;·&nbsp; Data from Google Sheets via Apps Script &nbsp;·&nbsp; Auto-refresh every 5 min when connected</div>
+
+<script>
+let D={
+  months:['Jan-26','Feb-26','Mar-26','Apr-26'],
+  mf:['Jan-26','Feb-26','Mar-26','Apr-26','May-26','Jun-26','Jul-26'],
+  fcast:{np:[120.6,121.5,122.4,123.4,124.7,126.2,127.1],lo:[125.5,126.3,127.2,127.9,128.6,130.1,130.6],mi:[128.7,129.4,130.0,130.6,131.1,131.9,132.4],vip:[131.0,131.4,132.0,133.3,133.7,134.6,134.9]},
+  act:{np:[122.0,122.7,123.8,124.2,null,null,null],lo:[126.1,126.1,126.5,127.2,null,null,null],mi:[128.8,129.1,129.8,130.7,null,null,null],vip:[131.1,131.5,131.9,133.2,null,null,null]},
+  qfFcast:{np:[0.8,0.8,0.8,1.0,1.3,1.8,1.3],lo:[1.2,1.2,1.2,1.2,1.2,3.0,1.2],mi:[1.6,1.6,1.6,1.6,1.6,3.0,1.6],vip:[1.6,1.6,1.6,1.6,1.6,3.0,1.6]},
+  qf:{np:[2.3,0.7,1.2,0.4,null,null,null],lo:[2.0,0.0,0.6,1.0,null,null,null],mi:[1.5,0.6,1.3,0.9,null,null,null],vip:[1.9,1.5,1.3,1.6,null,null,null]},
+  users:{np:[52576,52823,50904,42924],lo:[14886,10952,11654,12225],mi:[17918,14393,16396,20731],vip:[4982,3719,3390,5625]},
+  rew:{a:[12014,24778,27962,41943,62015,116278,118862],s:[24027,30034,49932,99863,114843,143553,165086],m:[160182,200227,266302,532604,612494,765618,880460]},
+  beh:{pm:[183.4,217.5,213.2,212.9],
+    r1:{ma:[73506,69405,71744,77671],us:[30994,28385,29020,30010],mp:[2.4,2.4,2.5,2.6]},
+    mr:{ma:[232515,201782,185434,178396],us:[38108,25971,24571,24939],mp:[6.1,7.8,7.5,7.2]},
+    ar:{ma:[12389,11364,11931,13062],us:[5898,5305,5420,5917],mp:[2.1,2.1,2.2,2.2]}},
+  gap:[9.1,8.8,8.1,9.0],
+  nps:[6.5,6.7,6.5,null,null,null,null]
+};
+
+Chart.defaults.color='#8884A8';Chart.defaults.font.family="'DM Sans',sans-serif";Chart.defaults.font.size=11;
+const C='#E8472D',P='#6B2FD4',L='#F5A623',W='rgba(255,255,255,0.5)';
+const gr={color:'rgba(255,255,255,0.05)',drawBorder:false};
+const tk={color:'#8884A8',padding:6};
+const tt={backgroundColor:'rgba(10,8,26,.97)',borderColor:'rgba(232,71,45,.4)',borderWidth:1,titleColor:C,bodyColor:'#E8EDF5',padding:10};
+const base=(y={})=>({responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:tt},scales:{x:{grid:gr,ticks:tk,border:{display:false}},y:{grid:gr,ticks:tk,border:{display:false},...y}}});
+const ln=(col,lbl,data,dash=false)=>({label:lbl,data,borderColor:col,backgroundColor:'transparent',pointBackgroundColor:col,pointRadius:dash?2:4,pointHoverRadius:6,borderWidth:dash?1.5:2.5,borderDash:dash?[6,4]:[],tension:.35,spanGaps:true});
+
+let charts={};
+function kill(){Object.values(charts).forEach(c=>c?.destroy());charts={};}
+
+// ── helper: find last non-null index in array ──
+function lastIdx(arr){
+  if(!arr) return -1;
+  for(let i=arr.length-1;i>=0;i--){
+    if(arr[i]!==null && arr[i]!==undefined && !isNaN(arr[i])) return i;
+  }
+  return -1;
+}
+
+// ── render the 5 KPI cards based on D ──
+function renderKPI(){
+  const ovrIdx = lastIdx(D.act.np);
+  const behIdx = lastIdx(D.beh.pm);
+  const rewIdx = lastIdx(D.rew.a);
+  const npsIdx = D.nps ? lastIdx(D.nps) : -1;
+  const monthLbl = ovrIdx>=0 ? D.mf[ovrIdx] : '—';
+  const prevMonthLbl = ovrIdx>0 ? D.mf[ovrIdx-1] : '—';
+
+  // Update season summary heading
+  const sl=document.getElementById('season-label');
+  if(sl) sl.textContent='Season Summary — '+monthLbl;
+
+  // ── Card 1: OVR Actual vs Forecast ──
+  document.getElementById('k1-month').textContent=monthLbl;
+  const groups=[
+    {lbl:'NON-PAY',a:D.act.np,f:D.fcast.np},
+    {lbl:'LOW',a:D.act.lo,f:D.fcast.lo},
+    {lbl:'MID',a:D.act.mi,f:D.fcast.mi},
+    {lbl:'HIGH-VIP',a:D.act.vip,f:D.fcast.vip}
+  ];
+  let h1='';
+  for(const g of groups){
+    const av=ovrIdx>=0?g.a[ovrIdx]:null;
+    const fv=ovrIdx>=0?g.f[ovrIdx]:null;
+    if(av!=null && fv!=null && fv>0){
+      const r=(av/fv*100);
+      const cls=r>=100?'up':r>=99?'flat':'dn';
+      h1+=`<div class="mini-row"><span class="mini-lbl">${g.lbl}</span><span class="mini-val ${cls}">${r.toFixed(1)}%</span></div>`;
+    }else{
+      h1+=`<div class="mini-row"><span class="mini-lbl">${g.lbl}</span><span class="mini-val flat">—</span></div>`;
+    }
+  }
+  document.getElementById('k1-grid').innerHTML=h1;
+
+  // ── Card 2: OVR MoM ──
+  document.getElementById('k2-month').textContent=ovrIdx>0?monthLbl+' vs '+prevMonthLbl:'—';
+  let h2='';
+  for(const g of groups){
+    const cur=ovrIdx>=0?g.a[ovrIdx]:null;
+    const prv=ovrIdx>0?g.a[ovrIdx-1]:null;
+    if(cur!=null && prv!=null){
+      const d=cur-prv;
+      const cls=d>0.05?'up':d<-0.05?'dn':'flat';
+      const sign=d>0?'+':'';
+      h2+=`<div class="mini-row"><span class="mini-lbl">${g.lbl}</span><span class="mini-val ${cls}">${sign}${d.toFixed(1)}</span></div>`;
+    }else{
+      h2+=`<div class="mini-row"><span class="mini-lbl">${g.lbl}</span><span class="mini-val flat">—</span></div>`;
+    }
+  }
+  document.getElementById('k2-grid').innerHTML=h2;
+
+  // ── Card 3: NPS ──
+  if(npsIdx>=0){
+    const v=D.nps[npsIdx];
+    document.getElementById('k3-val').textContent=v.toFixed(2);
+    document.getElementById('k3-month').textContent=D.mf[npsIdx];
+    if(npsIdx>0 && D.nps[npsIdx-1]!=null){
+      const p=D.nps[npsIdx-1], d=v-p;
+      const cls=d>0.05?'up':d<-0.05?'dn':'flat';
+      const arrow=d>0.05?'▲ +':d<-0.05?'▼ ':'= ';
+      const el=document.getElementById('k3-sub');
+      el.textContent=arrow+Math.abs(d).toFixed(2)+' vs '+D.mf[npsIdx-1];
+      el.className='kpi-big-sub '+cls;
+    }else{
+      document.getElementById('k3-sub').textContent='';
+    }
+  }else{
+    document.getElementById('k3-val').textContent='—';
+    document.getElementById('k3-month').textContent='No data';
+    document.getElementById('k3-sub').textContent='';
+  }
+
+  // ── Card 4: Rewards % MoM (3 groups) ──
+  document.getElementById('k4-month').textContent=rewIdx>0?D.mf[rewIdx]+' vs '+D.mf[rewIdx-1]:'—';
+  const rgroups=[
+    {lbl:'FREE PASS',d:D.rew.a},
+    {lbl:'STANDARD',d:D.rew.s},
+    {lbl:'DIAMOND',d:D.rew.m}
+  ];
+  let h4='';
+  for(const g of rgroups){
+    const cur=rewIdx>=0?g.d[rewIdx]:null;
+    const prv=rewIdx>0?g.d[rewIdx-1]:null;
+    if(cur!=null && prv!=null && prv>0){
+      const pct=((cur-prv)/prv*100);
+      const cls=pct>1?'up':pct<-1?'dn':'flat';
+      const sign=pct>0?'+':'';
+      h4+=`<div class="mini-row"><span class="mini-lbl">${g.lbl}</span><span class="mini-val ${cls}">${sign}${pct.toFixed(0)}%</span></div>`;
+    }else{
+      h4+=`<div class="mini-row"><span class="mini-lbl">${g.lbl}</span><span class="mini-val flat">—</span></div>`;
+    }
+  }
+  document.getElementById('k4-grid').innerHTML=h4;
+
+  // ── Card 5: Daily Play Mins ──
+  if(behIdx>=0){
+    const cur=D.beh.pm[behIdx];
+    document.getElementById('k5-val').textContent=cur.toFixed(1);
+    document.getElementById('k5-month').textContent=D.mf[behIdx];
+    if(behIdx>0 && D.beh.pm[behIdx-1]!=null){
+      const prv=D.beh.pm[behIdx-1];
+      const pct=(cur-prv)/prv*100;
+      const cls=pct>0.5?'up':pct<-0.5?'dn':'flat';
+      const arrow=pct>0.5?'▲ +':pct<-0.5?'▼ ':'= ';
+      const el=document.getElementById('k5-sub');
+      el.textContent=arrow+Math.abs(pct).toFixed(1)+'% vs '+D.mf[behIdx-1];
+      el.className='kpi-big-sub '+cls;
+    }
+  }else{
+    document.getElementById('k5-val').textContent='—';
+    document.getElementById('k5-month').textContent='No data';
+    document.getElementById('k5-sub').textContent='';
+  }
+}
+
+function init(){
+  kill();
+  renderKPI();
+  const d=D;
+
+  charts.ovr=new Chart(document.getElementById('c-ovr'),{type:'line',data:{labels:d.mf,datasets:[
+    ln(C,'np',d.act.np),ln(L,'lo',d.act.lo),ln(P,'mi',d.act.mi),ln(W,'vip',d.act.vip),
+    ln(C+'55','nf',d.fcast.np,true),ln(L+'55','lf',d.fcast.lo,true),ln(P+'55','mf',d.fcast.mi,true),ln(W,'vf',d.fcast.vip,true)
+  ]},options:base({min:118,ticks:{...tk,callback:v=>v.toFixed(1)}})});
+
+  charts.qf=new Chart(document.getElementById('c-qf'),{type:'line',data:{labels:d.mf,datasets:[
+    ln(C,'Non-Pay',d.qf.np),
+    ln(L,'Low',d.qf.lo),
+    ln(P,'Mid',d.qf.mi),
+    ln(W,'VIP',d.qf.vip),
+    ln(C+'55','Non-Pay FC',d.qfFcast.np,true),
+    ln(L+'55','Low FC',d.qfFcast.lo,true),
+    ln(P+'55','Mid FC',d.qfFcast.mi,true),
+    ln(W,'VIP FC',d.qfFcast.vip,true)
+  ]},options:base()});
+
+  charts.users=new Chart(document.getElementById('c-users'),{type:'bar',data:{labels:d.months,datasets:[
+    {label:'Non-Pay',data:d.users.np,backgroundColor:C+'CC',borderRadius:2},
+    {label:'Low',data:d.users.lo,backgroundColor:L+'CC',borderRadius:2},
+    {label:'Mid',data:d.users.mi,backgroundColor:P+'CC',borderRadius:2},
+    {label:'VIP',data:d.users.vip,backgroundColor:W,borderRadius:2}
+  ]},options:{...base(),scales:{x:{grid:gr,ticks:tk,stacked:true,border:{display:false}},y:{grid:gr,ticks:{...tk,callback:v=>v>=1000?Math.round(v/1000)+'K':v},stacked:true,border:{display:false}}}}});
+
+  charts.rew=new Chart(document.getElementById('c-rew'),{type:'bar',data:{labels:d.mf,datasets:[
+    {label:'Activeness',data:d.rew.a,backgroundColor:C+'BB',borderRadius:3},
+    {label:'Support',data:d.rew.s,backgroundColor:P+'BB',borderRadius:3},
+    {label:'Main',data:d.rew.m,backgroundColor:W,borderRadius:3}
+  ]},options:base({ticks:{...tk,callback:v=>v>=1000?Math.round(v/1000)+'K B':v+' B'}})});
+
+  charts.mins=new Chart(document.getElementById('c-mins'),{type:'line',data:{labels:d.months,datasets:[ln(C,'mins',d.beh.pm)]},options:base({min:160,ticks:{...tk,callback:v=>v+' m'}})});
+
+  charts.mat=new Chart(document.getElementById('c-mat'),{type:'bar',data:{labels:d.months,datasets:[
+    {label:'1v1',data:d.beh.r1.ma,backgroundColor:C+'BB',borderRadius:3},
+    {label:'Mgr',data:d.beh.mr.ma,backgroundColor:P+'BB',borderRadius:3},
+    {label:'Arc',data:d.beh.ar.ma,backgroundColor:L+'BB',borderRadius:3}
+  ]},options:base({ticks:{...tk,callback:v=>v>=1000?Math.round(v/1000)+'K':v}})});
+
+  charts.mpu=new Chart(document.getElementById('c-mpu'),{type:'line',data:{labels:d.months,datasets:[
+    ln(C,'1v1',d.beh.r1.mp),ln(P,'Mgr',d.beh.mr.mp),ln(L,'Arc',d.beh.ar.mp)
+  ]},options:base()});
+
+  charts.du=new Chart(document.getElementById('c-du'),{type:'line',data:{labels:d.months,datasets:[
+    ln(C,'1v1',d.beh.r1.us),ln(P,'Mgr',d.beh.mr.us),ln(L,'Arc',d.beh.ar.us)
+  ]},options:base({ticks:{...tk,callback:v=>v>=1000?Math.round(v/1000)+'K':v}})});
+
+  charts.gap=new Chart(document.getElementById('c-gap'),{type:'bar',data:{labels:d.months,datasets:[{
+    label:'Gap',data:d.gap,backgroundColor:d.gap.map(v=>v>=9?C+'DD':P+'BB'),borderRadius:4
+  }]},options:base({min:0,max:12})});
+}
+
+async function go(){
+  const url=document.getElementById('surl').value.trim();
+  if(!url)return;
+  document.getElementById('stxt').textContent='CONNECTING…';
+  document.getElementById('dot').className='dot';
+
+  // ── JSONP via script-tag injection (bypasses CORS) ──
+  const cbName='fcoCb_'+Date.now();
+  let cleaned=false;
+  const script=document.createElement('script');
+
+  function cleanup(){
+    if(cleaned)return;
+    cleaned=true;
+    try{delete window[cbName];}catch(e){window[cbName]=undefined;}
+    if(script.parentNode)script.parentNode.removeChild(script);
+    clearTimeout(timer);
+  }
+
+  // success callback
+  window[cbName]=function(j){
+    cleanup();
+    if(j && j.error){document.getElementById('stxt').textContent='SCRIPT ERROR: '+j.error;return;}
+    try{
+      if(j.ovrForecast){D.fcast={np:j.ovrForecast.nonPay,lo:j.ovrForecast.low,mi:j.ovrForecast.mid,vip:j.ovrForecast.highVip};}
+      if(j.ovrActual){D.act={np:j.ovrActual.nonPay,lo:j.ovrActual.low,mi:j.ovrActual.mid,vip:j.ovrActual.highVip};}
+      if(j.qfForecast){D.qfFcast={np:j.qfForecast.nonPay,lo:j.qfForecast.low,mi:j.qfForecast.mid,vip:j.qfForecast.highVip};}
+      if(j.qf){D.qf={np:j.qf.nonPay,lo:j.qf.low,mi:j.qf.mid,vip:j.qf.highVip};}
+      if(j.users){D.users={np:j.users.nonPay,lo:j.users.low,mi:j.users.mid,vip:j.users.highVip};}
+      if(j.rewards){D.rew={a:j.rewards.activeness,s:j.rewards.supportMon,m:j.rewards.mainMon};}
+      if(j.behavior){const b=j.behavior;D.beh={pm:b.playMins,r1:{ma:b.rank1v1.matches,us:b.rank1v1.users,mp:b.rank1v1.mpu},mr:{ma:b.manRank.matches,us:b.manRank.users,mp:b.manRank.mpu},ar:{ma:b.arcade.matches,us:b.arcade.users,mp:b.arcade.mpu}};}
+      if(j.ovrGap)D.gap=j.ovrGap;
+      if(j.nps)D.nps=j.nps;
+      if(j.months)D.months=j.months;
+      if(j.monthsFull)D.mf=j.monthsFull;
+      
+      // Update season label if available
+      if(j.meta && j.meta.lastMonth){
+        document.getElementById('season-label').textContent='Season Summary — '+j.meta.lastMonth;
+      }
+      
+      init();
+      document.getElementById('stxt').textContent='LIVE · '+new Date().toLocaleTimeString();
+      document.getElementById('dot').className='dot live';
+      setTimeout(go,300000);
+    }catch(e){document.getElementById('stxt').textContent='PARSE ERROR: '+e.message;}
+  };
+
+  // 15-sec timeout (e.g. URL down or auth blocked)
+  const timer=setTimeout(function(){
+    cleanup();
+    document.getElementById('stxt').textContent='TIMEOUT — check Apps Script URL & login';
+  },15000);
+
+  // network/CORS error
+  script.onerror=function(){
+    cleanup();
+    document.getElementById('stxt').textContent='ERROR: cannot load — check URL or login to Garena account';
+  };
+
+  // append callback param to URL
+  const sep=url.indexOf('?')>=0?'&':'?';
+  script.src=url+sep+'callback='+cbName+'&_='+Date.now();
+  document.head.appendChild(script);
+}
+
+init();
+</script>
+</body>
+</html>
