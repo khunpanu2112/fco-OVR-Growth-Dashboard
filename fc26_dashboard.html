@@ -81,6 +81,11 @@ body{background:var(--bg);color:var(--white);font-family:'DM Sans',sans-serif;mi
 
 /* MINI-STAT KPI CARDS */
 .kpi-month{font-size:10px;color:#999;margin-top:-4px;margin-bottom:10px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;}
+
+/* MONTH FILTER */
+.month-sel{font-family:'Anton',sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;background:var(--purple);color:#fff;border:none;padding:4px 24px 3px 10px;cursor:pointer;outline:none;appearance:none;-webkit-appearance:none;-moz-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%23fff' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;}
+.month-sel:hover{background-color:#7d3fe8;}
+.month-sel option{background:var(--bg2);color:#fff;}
 .mini-grid{display:flex;flex-direction:column;}
 .mini-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(0,0,0,.07);}
 .mini-row:last-child{border-bottom:none;}
@@ -137,7 +142,11 @@ body{background:var(--bg);color:var(--white);font-family:'DM Sans',sans-serif;mi
 
 <div class="main">
 
-  <div class="sec"><div class="sec-lbl">📊 <span id="season-label">Season Summary — Apr 2026</span></div><div class="sec-line"></div></div>
+  <div class="sec">
+    <div class="sec-lbl">📊 Season Summary —</div>
+    <select id="month-filter" class="month-sel"></select>
+    <div class="sec-line"></div>
+  </div>
   <div class="kpi-row">
     <!-- Card 1: OVR Actual vs Forecast (4 groups) -->
     <div class="kpi" style="--ac:var(--coral)">
@@ -346,6 +355,9 @@ const ln=(col,lbl,data,dash=false)=>({label:lbl,data,borderColor:col,backgroundC
 let charts={};
 function kill(){Object.values(charts).forEach(c=>c?.destroy());charts={};}
 
+// ── Month filter state (-1 = Latest, otherwise = explicit index) ──
+let selectedIdx = -1;
+
 // ── helper: find last non-null index in array ──
 function lastIdx(arr){
   if(!arr) return -1;
@@ -355,18 +367,50 @@ function lastIdx(arr){
   return -1;
 }
 
+// ── helper: get effective idx for a given metric array ──
+// Returns selectedIdx if user picked a month with data, else -1 (no data)
+// If "Latest" selected, returns last available idx for that array
+function getIdx(arr){
+  if(!arr) return -1;
+  if(selectedIdx === -1) return lastIdx(arr);
+  return (selectedIdx < arr.length && arr[selectedIdx] !== null && arr[selectedIdx] !== undefined && !isNaN(arr[selectedIdx])) ? selectedIdx : -1;
+}
+
+// ── populate month dropdown based on data ──
+function populateMonthFilter(){
+  const sel = document.getElementById('month-filter');
+  if(!sel) return;
+  
+  // Find the maximum idx where any actual data exists
+  const maxIdx = Math.max(
+    lastIdx(D.act.np),
+    lastIdx(D.beh.pm),
+    D.nps ? lastIdx(D.nps) : -1
+  );
+  
+  if(maxIdx < 0){ sel.innerHTML='<option value="-1">No data</option>'; return; }
+  
+  const opts = ['<option value="-1">🟢 Latest ('+D.mf[maxIdx]+')</option>'];
+  for(let i=maxIdx; i>=0; i--){
+    opts.push(`<option value="${i}">${D.mf[i]}</option>`);
+  }
+  sel.innerHTML = opts.join('');
+  sel.value = selectedIdx;
+  
+  sel.onchange = function(){
+    selectedIdx = parseInt(this.value);
+    renderKPI();
+  };
+}
+
 // ── render the 5 KPI cards based on D ──
 function renderKPI(){
-  const ovrIdx = lastIdx(D.act.np);
-  const behIdx = lastIdx(D.beh.pm);
-  const rewIdx = lastIdx(D.rew.a);
-  const npsIdx = D.nps ? lastIdx(D.nps) : -1;
-  const monthLbl = ovrIdx>=0 ? D.mf[ovrIdx] : '—';
+  const ovrIdx = getIdx(D.act.np);
+  const behIdx = getIdx(D.beh.pm);
+  const rewIdx = getIdx(D.rew.a);
+  const npsIdx = getIdx(D.nps);
+  const monthLbl = ovrIdx>=0 ? D.mf[ovrIdx] : (selectedIdx>=0 ? D.mf[selectedIdx] : '—');
   const prevMonthLbl = ovrIdx>0 ? D.mf[ovrIdx-1] : '—';
-
-  // Update season summary heading
-  const sl=document.getElementById('season-label');
-  if(sl) sl.textContent='Season Summary — '+monthLbl;
 
   // ── Card 1: OVR Actual vs Forecast ──
   document.getElementById('k1-month').textContent=monthLbl;
@@ -473,6 +517,7 @@ function renderKPI(){
 
 function init(){
   kill();
+  populateMonthFilter();
   renderKPI();
   const d=D;
 
@@ -562,10 +607,7 @@ async function go(){
       if(j.months)D.months=j.months;
       if(j.monthsFull)D.mf=j.monthsFull;
       
-      // Update season label if available
-      if(j.meta && j.meta.lastMonth){
-        document.getElementById('season-label').textContent='Season Summary — '+j.meta.lastMonth;
-      }
+      // Season month is shown via dropdown — no need to set label manually
       
       init();
       document.getElementById('stxt').textContent='LIVE · '+new Date().toLocaleTimeString();
